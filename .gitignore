@@ -1,0 +1,9 @@
+node_modules
+dist
+archive
+tools/build
+.claude
+*.log
+__pycache__
+.env*
+*.blend1

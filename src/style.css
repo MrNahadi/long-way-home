@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; background: #030304; overflow: hidden; overscroll-behavior: none; }
+#stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.failed #live { all: revert; position: fixed; inset: auto 24px 40%; color: #f3e7d6; font: 18px/1.5 Georgia, serif; text-align: center; white-space: normal; clip-path: none; width: auto; height: auto; }
