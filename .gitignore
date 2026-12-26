@@ -7,3 +7,5 @@ tools/build
 __pycache__
 .env*
 *.blend1
+# commercial songs: play locally, never publish
+public/audio/0[1-5]-*.mp3
