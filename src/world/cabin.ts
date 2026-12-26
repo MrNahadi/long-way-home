@@ -30,7 +30,7 @@ export class Cabin {
     this.clusterT.flipY = false; this.cluster.material = new THREE.MeshBasicMaterial({ map: this.clusterT }); this.drawCluster(52);
     // glass
     this.wsMat = glassMaterial(p, a, { metric: [1.5, 1] }); this.wsMat.defines = { WET: '', MIST: '' }; this.windscreen = new THREE.Mesh(windscreenGeometry(), this.wsMat); this.windscreen.renderOrder = 2; this.root.add(this.windscreen);
-    this.wipers = new Wipers(this.root, new THREE.MeshStandardMaterial({ color: '#0b0b0d', roughness: .5, side: THREE.DoubleSide })); this.title = new Mist(1536, 1024); this.wsMat.uniforms.tMist.value = this.title.tex; this.wsMat.uniforms.uInk.value = .86;
+    this.wipers = new Wipers(this.root, new THREE.MeshStandardMaterial({ color: '#0b0b0d', roughness: .5, side: THREE.DoubleSide })); this.title = new Mist(1536, 1024); this.wsMat.uniforms.tMist.value = this.title.tex; this.wsMat.uniforms.uInk.value = .86; this.wsMat.uniforms.uGlow.value = 1;
     this.sideMat = glassMaterial(p, a, { metric: [1.463, .55], rain: .72 }); this.sideMat.defines = { MIST: '' }; this.window = new Mist(1536, 576); this.sideMat.uniforms.tMist.value = this.window.tex; this.rightMat = glassMaterial(p, a, { metric: [1.463, .55], rain: .8 });
     for (const [m, mt] of [[this.glassL, this.sideMat], [gR, this.rightMat]] as const) { const u = m.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); m.material = mt; m.renderOrder = 2; m.castShadow = false; }
     // light sweeping in from passing street lamps

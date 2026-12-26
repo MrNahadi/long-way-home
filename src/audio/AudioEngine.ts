@@ -6,7 +6,7 @@ export type AudioSourceMode = 'playlist' | 'radio';
 /**
  * Full Web Audio engine:
  * - Synthesizes lush rainy-car ambience (rain on roof, muffled road hum, wiper swish)
- * - Plays real local MP3s from public/audio/ when present
+ * - Plays the real songs from public/audio/ when present
  * - Gracefully falls back to custom warm neo-soul Rhodes synth chords per track if MP3s are not added yet
  * - Applies authentic vintage car-radio bandpass EQ + subtle static on 98.4 FM
  * - Exposes live AnalyserNode bass/mid/spectrum data to drive Three.js cabin lighting & UI visualizers
@@ -31,6 +31,7 @@ export class AudioEngine {
   // HTMLAudio elements
   private trackAudio: HTMLAudioElement | null = null;
   private trackSourceNode: MediaElementAudioSourceNode | null = null;
+  private trackGain: GainNode | null = null;
   private radioAudio: HTMLAudioElement | null = null;
   private radioSourceNode: MediaElementAudioSourceNode | null = null;
   private letterAudio: HTMLAudioElement | null = null;
@@ -41,6 +42,7 @@ export class AudioEngine {
   private synthTimer: number | null = null;
   private synthChordIndex = 0;
   private usingSynthFallback = false;
+  private synthFrom = 0;
 
   // State
   private initialized = false;
@@ -193,9 +195,10 @@ export class AudioEngine {
     // HTMLAudio for playlist
     this.trackAudio = new Audio();
     this.trackAudio.crossOrigin = 'anonymous';
-    this.trackAudio.loop = true;
+    this.trackAudio.addEventListener('ended', () => { if (this.mode === 'playlist') this.nextTrack(); });
     this.trackSourceNode = this.ctx.createMediaElementSource(this.trackAudio);
-    this.trackSourceNode.connect(this.musicFilter);
+    this.trackGain = this.ctx.createGain();
+    this.trackSourceNode.connect(this.trackGain).connect(this.musicFilter);
 
     // HTMLAudio for 98.4 FM voice clip
     this.radioAudio = new Audio();
@@ -220,6 +223,7 @@ export class AudioEngine {
     this.letterGain.connect(this.masterGain);
 
     this.letterAudio.addEventListener('ended', () => {
+      if (this.letterAudio) this.letterAudio.currentTime = 0;
       this.letterPlaying = false;
       this.duckMusic(false);
       this.emit();
@@ -301,6 +305,7 @@ export class AudioEngine {
     if (!this.ctx || !this.musicFilter) return;
 
     this.usingSynthFallback = true;
+    this.synthFrom = this.ctx.currentTime;
     this.synthChordIndex = 0;
 
     const playChord = () => {
@@ -374,6 +379,11 @@ export class AudioEngine {
     }
   }
 
+  /** Know before the first tap whether the first song is there, so play() stays inside the tap. */
+  public async probe(): Promise<void> {
+    const t = PLAYLIST[0]; this.trackFileStatus[t.id] = await this.checkAudioFileExists(t.src);
+  }
+
   public async selectTrack(index: number, autoPlay = true): Promise<void> {
     const safeIdx = ((index % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
     this.trackIndex = safeIdx;
@@ -397,6 +407,7 @@ export class AudioEngine {
     if (hasFile && this.trackAudio) {
       this.stopSynthFallback();
       this.trackAudio.src = track.src;
+      if (this.trackGain) this.trackGain.gain.value = track.gain;
       if (autoPlay) {
         try {
           await this.trackAudio.play();
@@ -439,6 +450,18 @@ export class AudioEngine {
       }
     }
     this.emit();
+  }
+
+  /** Where we are in the song. The generated music has no real position, so it keeps its own clock. */
+  public position(): { pos: number; dur: number } {
+    const label = PLAYLIST[this.trackIndex].durationLabel.split(':'), want = +label[0] * 60 + +label[1], a = this.trackAudio;
+    if (this.usingSynthFallback || !a || !this.trackFileStatus[PLAYLIST[this.trackIndex].id]) return { pos: this.ctx && this.playing ? (this.ctx.currentTime - this.synthFrom) % want : 0, dur: want };
+    return { pos: a.currentTime, dur: Number.isFinite(a.duration) ? a.duration : want };
+  }
+
+  public seek(sec: number) {
+    if (this.mode !== 'playlist') return; if (this.usingSynthFallback) { if (this.ctx) this.synthFrom = this.ctx.currentTime - sec; return; }
+    if (this.trackAudio && Number.isFinite(this.trackAudio.duration)) this.trackAudio.currentTime = Math.max(0, Math.min(sec, this.trackAudio.duration - 0.5));
   }
 
   public togglePlay(): void {
@@ -494,7 +517,7 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     this.musicFilter.frequency.setTargetAtTime(active ? 2200 : 18000, now, 0.45);
     this.rainFilter.frequency.setTargetAtTime(active ? 680 : 1350, now, 0.45);
-    this.musicGain.gain.setTargetAtTime(active ? 0.88 : 0.72, now, 0.45);
+    this.musicGain.gain.setTargetAtTime(this.letterPlaying ? 0.09 : active ? 0.88 : 0.72, now, 0.45);
   }
 
   /** Muffle rain into cozy indoor lounge patter upon arrival */
@@ -507,7 +530,7 @@ export class AudioEngine {
 
   public duckMusic(duck: boolean) {
     if (!this.ctx || !this.musicGain) return;
-    this.musicGain.gain.setTargetAtTime(duck ? 0.18 : 0.72, this.ctx.currentTime, 0.35);
+    this.musicGain.gain.setTargetAtTime(duck ? 0.09 : 0.72, this.ctx.currentTime, 0.35);
   }
 
   public async toggleLetterReading(): Promise<boolean> {

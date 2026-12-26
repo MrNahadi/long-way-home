@@ -1,36 +1,8 @@
 import * as THREE from 'three';
-import { PLAYLIST, SECRET_RADIO } from '../data/playlist';
 import type { DialogueBeat } from '../data/driveContent';
 import { canvas, canvasTexture, clamp, damp, wrap } from '../core/util';
 
-type Rect<T> = { x: number; y: number; w: number; h: number; a: T };
 const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
-const fit = (c: CanvasRenderingContext2D, t: string, w: number) => { if (c.measureText(t).width <= w) return t; while (t.length > 2 && c.measureText(t + '…').width > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-
-export type ScreenAction = { type: 'prev' | 'play' | 'next' | 'radio' | 'arrive' } | { type: 'track'; index: number };
-export interface ScreenState { track: number; radio: boolean; playing: boolean; bars: number[]; ready: boolean; t: number }
-/** The car's centre display. A real object: it is touched, not overlaid. */
-export class Touchscreen {
-  c = canvas(1280, 768); x = this.c.getContext('2d')!; tex = canvasTexture(this.c); private hits: Rect<ScreenAction>[] = []; private press = { i: -1, k: 0 }; mat: THREE.MeshBasicMaterial;
-  constructor(mesh: THREE.Mesh) { this.tex.flipY = false; this.mat = new THREE.MeshBasicMaterial({ map: this.tex }); mesh.material = this.mat; }
-  hit(u: number, v: number) { const X = u * 1280, Y = v * 768, i = this.hits.findIndex((r) => X > r.x && X < r.x + r.w && Y > r.y && Y < r.y + r.h); this.press = { i, k: 1 }; return i < 0 ? null : this.hits[i].a; }
-  draw(s: ScreenState, dt: number) {
-    const c = this.x, W = 1280, tr = PLAYLIST[s.track], ac = s.radio ? '#d8f85f' : tr.accentHex; this.press.k = Math.max(0, this.press.k - dt * 3); this.hits = []; let n = 0; const btn = (x: number, y: number, w: number, h: number, a: ScreenAction) => { this.hits.push({ x, y, w, h, a }); return this.press.i === n++ ? this.press.k : 0; };
-    c.fillStyle = '#08070b'; c.fillRect(0, 0, W, 768); let g = c.createRadialGradient(300, 330, 20, 300, 330, 560); g.addColorStop(0, ac + '30'); g.addColorStop(1, ac + '00'); c.fillStyle = g; c.fillRect(0, 0, W, 768); c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = 'rgba(245,242,234,.86)'; c.font = '600 32px Syne'; c.fillText('23:54', 44, 58); c.fillStyle = 'rgba(245,242,234,.5)'; c.font = '500 30px Syne'; c.fillText('Rain, 18°', 156, 58); c.textAlign = 'right'; c.fillText('Toronto, NSW to Mombasa', W - 44, 58);
-    // now playing
-    const L = 44, Wd = 556; c.textAlign = 'left'; const title = s.radio ? SECRET_RADIO.stationName.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : tr.title; let fs = 74; c.fillStyle = '#fbf7ee'; do { c.font = `700 ${fs}px Syne`; fs -= 4; } while (c.measureText(title).width > Wd && fs > 40); c.fillText(title, L, 168); c.fillStyle = 'rgba(245,242,234,.66)'; c.font = 'italic 500 47px Newsreader, serif';
-    if (s.radio) { const l = SECRET_RADIO.captionLines[Math.floor(s.t / 5.5) % SECRET_RADIO.captionLines.length]; c.font = 'italic 400 36px Newsreader, serif'; wrap(c, l, Wd).slice(0, 4).forEach((q, i) => c.fillText(q, L, 226 + i * 44)); } else c.fillText(fit(c, tr.artist, Wd), L, 226);
-    const by = s.radio ? 470 : 448; c.strokeStyle = c.fillStyle = ac; if (s.radio) { c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 90; i++) { const e = s.bars[(i >> 2) % 16]; c.lineTo(L + i * (Wd / 90), by - 28 + Math.sin(s.t * 9 + i * .42) * (5 + e * 34) * Math.sin(i / 90 * Math.PI)); } c.stroke(); } else for (let i = 0; i < 26; i++) { const e = Math.max(.05, s.bars[Math.floor(Math.abs(i - 12.5))] ?? 0) * (.8 + .2 * Math.sin(s.t * 7 + i)), h = 10 + e * 170; c.globalAlpha = .45 + e * .55; rr(c, L + i * 21.4, by - h, 13, h, 6.5); c.fill(); } c.globalAlpha = 1;
-    // transport
-    const y = 494; [['prev', L, 132], ['play', L + 152, 232], ['next', L + 404, 132]].forEach(([t, x, w]) => { const k = btn(x as number, y, w as number, 116, { type: t as 'play' }), X = (x as number) + (w as number) / 2, Y = y + 58; rr(c, x as number, y, w as number, 116, 58); c.fillStyle = t === 'play' ? ac : `rgba(255,255,255,${.10 + k * .25})`; c.fill(); if (k && t === 'play') { c.fillStyle = `rgba(255,255,255,${k * .4})`; c.fill(); } c.fillStyle = t === 'play' ? '#120d10' : '#f5f2ea'; if (t === 'play') { if (s.playing) { rr(c, X - 21, Y - 24, 14, 48, 4); c.fill(); rr(c, X + 7, Y - 24, 14, 48, 4); c.fill(); } else { c.beginPath(); c.moveTo(X - 14, Y - 26); c.lineTo(X + 28, Y); c.lineTo(X - 14, Y + 26); c.fill(); } } else { const d = t === 'next' ? 1 : -1; c.beginPath(); c.moveTo(X - 16 * d, Y - 20); c.lineTo(X + 12 * d, Y); c.lineTo(X - 16 * d, Y + 20); c.fill(); c.fillRect(X + 13 * d - 3, Y - 20, 6, 40); } });
-    // playlist + the hidden station
-    PLAYLIST.forEach((q, i) => { const Y = 92 + i * 87, on = !s.radio && s.track === i, k = btn(652, Y, 584, 78, { type: 'track', index: i }); rr(c, 652, Y, 584, 78, 20); c.fillStyle = on ? 'rgba(255,255,255,.15)' : `rgba(255,255,255,${.04 + k * .2})`; c.fill(); c.fillStyle = q.accentHex; c.globalAlpha = on ? 1 : .5; rr(c, 670, Y + 18, 7, 42, 3.5); c.fill(); c.globalAlpha = 1; c.fillStyle = on ? '#fff' : 'rgba(245,242,234,.88)'; c.font = '600 32px Syne'; c.fillText(fit(c, q.title, 520), 698, Y + 37); c.fillStyle = 'rgba(245,242,234,.56)'; c.font = '400 27px Newsreader, serif'; c.fillText(q.artist, 698, Y + 65); });
-    { const Y = 532, k = btn(652, Y, 584, 78, { type: 'radio' }); rr(c, 652, Y, 584, 78, 20); c.strokeStyle = s.radio ? '#d8f85f' : 'rgba(216,248,95,.45)'; c.lineWidth = 3; c.fillStyle = s.radio ? 'rgba(216,248,95,.18)' : `rgba(216,248,95,${.03 + k * .2})`; c.fill(); c.stroke(); c.fillStyle = '#d8f85f'; c.font = '700 34px Syne'; c.fillText('98.4 FM', 682, Y + 51); c.textAlign = 'right'; c.font = 'italic 400 29px Newsreader, serif'; c.fillText('Late Night Mombasa', 1210, Y + 49); c.textAlign = 'left'; }
-    { const Y = 640, k = btn(44, Y, 1192, 96, { type: 'arrive' }); rr(c, 44, Y, 1192, 96, 30); const p = s.ready ? .10 * (.5 + .5 * Math.sin(s.t * 2.4)) : 0; c.fillStyle = s.ready ? `rgba(255,196,120,${.86 + p + k * .1})` : `rgba(255,255,255,${.08 + k * .2})`; c.fill(); c.fillStyle = s.ready ? '#1a0f08' : '#f5f2ea'; c.textAlign = 'center'; c.font = '700 40px Syne'; c.fillText('Pull up to the venue', 640, Y + 61); c.textAlign = 'left'; }
-    this.tex.needsUpdate = true;
-  }
-  off() { this.x.fillStyle = '#000'; this.x.fillRect(0, 0, 1280, 768); this.tex.needsUpdate = true; }
-}
 
 export type HudHit = { choice: number } | { next: true } | { open: true };
 /** Farid's side of the conversation, projected onto the windscreen. */

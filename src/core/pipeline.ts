@@ -28,6 +28,7 @@ export class Pipeline {
   renderer: THREE.WebGLRenderer;
   tier = TIERS.mid;
   scale = 1; // adaptive resolution multiplier
+  crisp = false; crispK = 1.6; // while she is reading: more pixels for the words, the same few for the blurred world outside
   w = 1; h = 1; pw = 1; ph = 1;
   // look controls, driven by the director
   look = { focus: 0, coc: 0.05, hold: 0, exposure: 1, warmth: 0, fade: 1, flare: 0, vignette: 1, bloom: 1, dawn: 0 };
@@ -74,9 +75,9 @@ export class Pipeline {
   }
   setTier(t: Tier) { this.tier = TIERS[t]; if (this.mainRT.samples !== this.tier.msaa) { this.mainRT.samples = this.tier.msaa; this.mainRT.dispose(); } }
   resize(w: number, h: number) {
-    this.w = w; this.h = h; const dpr = Math.min(window.devicePixelRatio || 1, this.tier.dpr) * this.scale; this.pw = Math.max(2, Math.round(w * dpr)); this.ph = Math.max(2, Math.round(h * dpr));
+    this.w = w; this.h = h; const base = Math.min(window.devicePixelRatio || 1, this.tier.dpr) * this.scale, dpr = this.crisp ? Math.max(base, Math.min(2.5, Math.min(window.devicePixelRatio || 1, this.tier.dpr) * this.crispK)) : base, o = base / dpr; this.pw = Math.max(2, Math.round(w * dpr)); this.ph = Math.max(2, Math.round(h * dpr));
     this.renderer.setPixelRatio(1); this.renderer.setSize(this.pw, this.ph, false); const s = (t: THREE.WebGLRenderTarget, k: number) => t.setSize(Math.max(2, Math.round(this.pw * k)), Math.max(2, Math.round(this.ph * k)));
-    const e = this.tier.ext; s(this.extRT, e); s(this.reflRT, this.tier.refl); s(this.blurRT, .5); s(this.q1, .25); s(this.q2, .25); s(this.mainRT, 1); s(this.holdRT, .5); s(this.h1, .25); s(this.h2, .25); this.mips.forEach((m, i) => s(m, .5 ** (i + 1)));
+    const e = this.tier.ext * o; s(this.extRT, e); s(this.reflRT, this.tier.refl * o); s(this.blurRT, .5 * o); s(this.q1, .25 * o); s(this.q2, .25 * o); s(this.mainRT, 1); s(this.holdRT, .5 * o); s(this.h1, .25 * o); s(this.h2, .25 * o); this.mips.forEach((m, i) => s(m, .5 ** (i + 1) * o));
     this.shared.uRes.value.set(this.pw, this.ph); this.shared.uExtRes.value.set(this.extRT.width, this.extRT.height);
   }
   private quad(m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) { this.fsq.material = m; this.renderer.setRenderTarget(t); this.fsq.render(this.renderer); }

@@ -7,6 +7,8 @@ export interface Track {
   accentHex: string;
   accentRgb: [number, number, number];
   durationLabel: string;
+  /** evens out how loud each recording was mastered */
+  gain: number;
   bpm: number;
   chords: number[][]; // Frequencies in Hz for lush procedural fallback
 }
@@ -17,10 +19,11 @@ export const PLAYLIST: Track[] = [
     title: 'Christmas in Toronto',
     artist: 'Mariah the Scientist',
     subtitle: 'Dec 24 · Toronto, NSW',
-    src: import.meta.env.BASE_URL + 'audio/01-christmas-in-toronto.mp3',
+    src: import.meta.env.BASE_URL + 'audio/01-christmas-in-toronto.m4a',
     accentHex: '#e87c6e',
     accentRgb: [232, 124, 110],
-    durationLabel: '3:18',
+    durationLabel: '3:58',
+    gain: 0.55,
     bpm: 72,
     chords: [
       [220.0, 261.63, 329.63, 392.0], // Am7
@@ -34,10 +37,11 @@ export const PLAYLIST: Track[] = [
     title: 'God Was Showing Off',
     artist: 'Bruno Mars',
     subtitle: 'Aesthetically blessed, obviously',
-    src: import.meta.env.BASE_URL + 'audio/02-god-was-showing-off.mp3',
+    src: import.meta.env.BASE_URL + 'audio/02-god-was-showing-off.m4a',
     accentHex: '#f2b866',
     accentRgb: [242, 184, 102],
-    durationLabel: '3:42',
+    durationLabel: '3:31',
+    gain: 0.66,
     bpm: 86,
     chords: [
       [261.63, 329.63, 392.0, 493.88], // Cmaj7
@@ -51,10 +55,11 @@ export const PLAYLIST: Track[] = [
     title: 'Adorn',
     artist: 'Miguel',
     subtitle: 'Midnight velvet · Rain on glass',
-    src: import.meta.env.BASE_URL + 'audio/03-adorn.mp3',
+    src: import.meta.env.BASE_URL + 'audio/03-adorn.m4a',
     accentHex: '#b388ff',
     accentRgb: [179, 136, 255],
-    durationLabel: '3:13',
+    durationLabel: '3:39',
+    gain: 0.55,
     bpm: 78,
     chords: [
       [233.08, 293.66, 349.23, 440.0], // Bbmaj7
@@ -68,10 +73,11 @@ export const PLAYLIST: Track[] = [
     title: 'Nothing',
     artist: 'Bruno Major',
     subtitle: 'Quiet roads · Nowhere to rush',
-    src: import.meta.env.BASE_URL + 'audio/04-nothing.mp3',
+    src: import.meta.env.BASE_URL + 'audio/04-nothing.m4a',
     accentHex: '#7cc6fe',
     accentRgb: [124, 198, 254],
-    durationLabel: '2:43',
+    durationLabel: '2:45',
+    gain: 0.68,
     bpm: 68,
     chords: [
       [207.65, 261.63, 311.13, 392.0], // Abmaj7
@@ -85,10 +91,11 @@ export const PLAYLIST: Track[] = [
     title: 'Grateful',
     artist: 'dhruv',
     subtitle: 'Grateful (greatful?) for 2026',
-    src: import.meta.env.BASE_URL + 'audio/05-grateful.mp3',
+    src: import.meta.env.BASE_URL + 'audio/05-grateful.m4a',
     accentHex: '#7be0b5',
     accentRgb: [123, 224, 181],
-    durationLabel: '3:31',
+    durationLabel: '4:01',
+    gain: 0.73,
     bpm: 75,
     chords: [
       [246.94, 311.13, 369.99, 466.16], // Bmaj7
